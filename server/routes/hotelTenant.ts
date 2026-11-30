@@ -62,14 +62,20 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
   const hostname = hostnameFromRequest(request);
   if (!hostname) throw new Error("Hotel domain is missing");
 
-  const previewOrganizationId = process.env.BUILDER_PREVIEW_TENANT_ORGANIZATION_ID;
   const isBuilderPreviewHost = hostname.endsWith(".projects.builder.my")
     || hostname === "localhost"
     || hostname === "127.0.0.1"
     || hostname === "::1";
-  if (process.env.NODE_ENV === "development" && isBuilderPreviewHost && previewOrganizationId) {
+  const isBuilderDevelopmentPreview = process.env.NODE_ENV === "development" && isBuilderPreviewHost;
+  const isVercelPreview = process.env.VERCEL_ENV === "preview";
+  const previewOrganizationId = isVercelPreview
+    ? process.env.VERCEL_PREVIEW_TENANT_ORGANIZATION_ID
+    : isBuilderDevelopmentPreview
+      ? process.env.BUILDER_PREVIEW_TENANT_ORGANIZATION_ID
+      : undefined;
+  if ((isBuilderDevelopmentPreview || isVercelPreview) && previewOrganizationId) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(previewOrganizationId)) {
-      throw new Error("Builder preview tenant configuration is invalid");
+      throw new Error("Preview tenant configuration is invalid");
     }
     const previewTenants = await readService<Array<{
       organization_id: string;

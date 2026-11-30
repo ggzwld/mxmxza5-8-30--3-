@@ -67,15 +67,16 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
     || hostname === "127.0.0.1"
     || hostname === "::1";
   const isBuilderDevelopmentPreview = process.env.NODE_ENV === "development" && isBuilderPreviewHost;
-  const isVercelPreview = process.env.VERCEL_ENV === "preview";
-  const previewOrganizationId = isVercelPreview
+  const isVercelFixedTenantHost = process.env.VERCEL_ENV === "preview"
+    || (process.env.VERCEL_ENV === "production" && hostname.endsWith(".vercel.app"));
+  const previewOrganizationId = isVercelFixedTenantHost
     ? process.env.VERCEL_PREVIEW_TENANT_ORGANIZATION_ID
     : isBuilderDevelopmentPreview
       ? process.env.BUILDER_PREVIEW_TENANT_ORGANIZATION_ID
       : undefined;
-  if ((isBuilderDevelopmentPreview || isVercelPreview) && previewOrganizationId) {
+  if ((isBuilderDevelopmentPreview || isVercelFixedTenantHost) && previewOrganizationId) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(previewOrganizationId)) {
-      throw new Error("Preview tenant configuration is invalid");
+      throw new Error("Deployment tenant configuration is invalid");
     }
     const previewTenants = await readService<Array<{
       organization_id: string;
